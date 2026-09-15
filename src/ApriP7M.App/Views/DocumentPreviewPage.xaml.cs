@@ -2,6 +2,7 @@ using System.Text;
 using ApriP7M.App.Services;
 using ApriP7M.App.ViewModels;
 using ApriP7M.Core.Detection;
+using ApriP7M.Core.Invoice;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -40,6 +41,7 @@ public sealed partial class DocumentPreviewPage : Page
         _item = item;
         ConfigureHeader(item);
         SavePdfButton.Visibility = CanSavePdf(item) ? Visibility.Visible : Visibility.Collapsed;
+        ConfigureAttachmentsButton(item);
         ShowPreview(item);
         MaybeShowSupportStrip();
     }
@@ -258,6 +260,140 @@ public sealed partial class DocumentPreviewPage : Page
         if (bytes is { Length: > 0 })
         {
             await SaveBytesAsync(bytes, _item.DisplayName, "pdf", "PDF");
+        }
+    }
+
+    /// <summary>
+    /// Mostra "Salva allegati" solo se il documento ne contiene (es. fatture con
+    /// allegati incorporati). L'etichetta indica quanti sono, così è chiaro.
+    /// </summary>
+    private void ConfigureAttachmentsButton(ResultItem item)
+    {
+        var count = item.Document.Attachments.Count;
+        if (count == 0)
+        {
+            SaveAttachmentsButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        SaveAttachmentsButton.Content = count == 1 ? "Salva allegato" : $"Salva allegati ({count})";
+        SaveAttachmentsButton.Visibility = Visibility.Visible;
+    }
+
+    private async void SaveAttachments_Click(object sender, RoutedEventArgs e)
+    {
+        if (_item is null)
+        {
+            return;
+        }
+
+        var attachments = _item.Document.Attachments;
+        if (attachments.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            if (attachments.Count == 1)
+            {
+                await SaveSingleAttachmentAsync(attachments[0]);
+            }
+            else
+            {
+                await SaveAllAttachmentsAsync(attachments);
+            }
+        }
+        catch
+        {
+            // Un salvataggio non riuscito non deve far cadere l'app.
+        }
+    }
+
+    private static async Task SaveSingleAttachmentAsync(EmbeddedAttachment attachment)
+    {
+        var suggested = AttachmentNaming.SafeFileName(attachment);
+        var extension = Path.GetExtension(suggested);
+        if (string.IsNullOrEmpty(extension))
+        {
+            extension = ".bin";
+            suggested += extension;
+        }
+
+        var picker = new FileSavePicker
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            // Nome completo di estensione: così il picker la mostra già nel campo.
+            SuggestedFileName = suggested
+        };
+        picker.FileTypeChoices.Add("Allegato", new List<string> { extension });
+
+        var hwnd = WindowNative.GetWindowHandle(App.MainWindow);
+        InitializeWithWindow.Initialize(picker, hwnd);
+
+        StorageFile? file = await picker.PickSaveFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        await FileIO.WriteBytesAsync(file, attachment.Content);
+
+        // Rete di sicurezza: se il picker non ha aggiunto l'estensione dal tipo
+        // scelto, la mettiamo noi. Senza estensione il file non si aprirebbe con
+        // il programma giusto (era il caso segnalato dagli utenti).
+        if (!file.Name.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+        {
+            await file.RenameAsync(file.Name + extension, NameCollisionOption.GenerateUniqueName);
+        }
+    }
+
+    private async Task SaveAllAttachmentsAsync(IReadOnlyList<EmbeddedAttachment> attachments)
+    {
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+        picker.FileTypeFilter.Add("*");
+
+        var hwnd = WindowNative.GetWindowHandle(App.MainWindow);
+        InitializeWithWindow.Initialize(picker, hwnd);
+
+        StorageFolder? folder = await picker.PickSingleFolderAsync();
+        if (folder is null)
+        {
+            return;
+        }
+
+        var saved = 0;
+        for (var i = 0; i < attachments.Count; i++)
+        {
+            var name = AttachmentNaming.SafeFileName(attachments[i], i + 1);
+            // GenerateUniqueName evita di sovrascrivere file esistenti o allegati
+            // con lo stesso nome (aggiunge " (2)", " (3)"...).
+            var target = await folder.CreateFileAsync(name, CreationCollisionOption.GenerateUniqueName);
+            await FileIO.WriteBytesAsync(target, attachments[i].Content);
+            saved++;
+        }
+
+        await ShowSavedDialogAsync(saved, folder.Name);
+    }
+
+    private async Task ShowSavedDialogAsync(int count, string folderName)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Allegati salvati",
+            Content = $"Ho salvato {count} allegati nella cartella \"{folderName}\".",
+            CloseButtonText = "Ok"
+        };
+
+        try
+        {
+            await dialog.ShowAsync();
+        }
+        catch
+        {
+            // La conferma è un extra: se il dialog non può aprirsi, i file sono
+            // comunque già stati salvati.
         }
     }
 

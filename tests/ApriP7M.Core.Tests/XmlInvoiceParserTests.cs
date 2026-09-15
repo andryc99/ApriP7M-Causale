@@ -78,6 +78,72 @@ public class XmlInvoiceParserTests
         Assert.Equal("22.00", vat.VatRate);
     }
 
+    // Fattura con un allegato incorporato (Allegati/Attachment in base64).
+    // "Y2lhbw==" è la codifica base64 di "ciao".
+    private const string InvoiceWithAttachment = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <p:FatturaElettronica versione="FPR12" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2">
+          <FatturaElettronicaHeader>
+            <CedentePrestatore>
+              <DatiAnagrafici>
+                <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>01234567890</IdCodice></IdFiscaleIVA>
+                <Anagrafica><Denominazione>Acme S.r.l.</Denominazione></Anagrafica>
+              </DatiAnagrafici>
+              <Sede><Indirizzo>Via Roma</Indirizzo><CAP>20100</CAP><Comune>Milano</Comune></Sede>
+            </CedentePrestatore>
+            <CessionarioCommittente>
+              <DatiAnagrafici>
+                <CodiceFiscale>RSSMRA80A01F205X</CodiceFiscale>
+                <Anagrafica><Nome>Mario</Nome><Cognome>Rossi</Cognome></Anagrafica>
+              </DatiAnagrafici>
+              <Sede><Indirizzo>Via Verdi</Indirizzo><CAP>00100</CAP><Comune>Roma</Comune></Sede>
+            </CessionarioCommittente>
+          </FatturaElettronicaHeader>
+          <FatturaElettronicaBody>
+            <DatiGenerali>
+              <DatiGeneraliDocumento>
+                <TipoDocumento>TD01</TipoDocumento>
+                <Divisa>EUR</Divisa>
+                <Data>2026-01-15</Data>
+                <Numero>2026/002</Numero>
+                <ImportoTotaleDocumento>122.00</ImportoTotaleDocumento>
+              </DatiGeneraliDocumento>
+            </DatiGenerali>
+            <DatiBeniServizi>
+              <DettaglioLinee>
+                <NumeroLinea>1</NumeroLinea>
+                <Descrizione>Consulenza</Descrizione>
+                <PrezzoTotale>100.00</PrezzoTotale>
+              </DettaglioLinee>
+              <DatiRiepilogo>
+                <AliquotaIVA>22.00</AliquotaIVA>
+                <ImponibileImporto>100.00</ImponibileImporto>
+                <Imposta>22.00</Imposta>
+              </DatiRiepilogo>
+            </DatiBeniServizi>
+            <Allegati>
+              <NomeAttachment>copia_cortesia</NomeAttachment>
+              <FormatoAttachment>PDF</FormatoAttachment>
+              <Attachment>Y2lhbw==</Attachment>
+            </Allegati>
+          </FatturaElettronicaBody>
+        </p:FatturaElettronica>
+        """;
+
+    [Fact]
+    public void Parse_ExtractsEmbeddedAttachment()
+    {
+        var model = XmlInvoiceParser.Parse(Encoding.UTF8.GetBytes(InvoiceWithAttachment));
+
+        var attachment = Assert.Single(model.Attachments);
+        Assert.Equal("copia_cortesia", attachment.FileName);
+        Assert.Equal("PDF", attachment.Format);
+        Assert.Equal("ciao", Encoding.UTF8.GetString(attachment.Content));
+
+        // Il nome file suggerito completa l'estensione mancante dal formato.
+        Assert.Equal("copia_cortesia.pdf", AttachmentNaming.SafeFileName(attachment));
+    }
+
     [Fact]
     public void Parse_NonInvoiceXml_Throws()
     {

@@ -3,6 +3,15 @@
 Le novità di ogni versione di Apri P7M. Le release complete, con installer e
 pacchetti, sono nella [pagina release](https://github.com/luigiplacidi/ApriP7M/releases).
 
+## 1.0.12 — 15 settembre 2026
+
+- Nuovo pulsante **"Salva allegati"** nell'anteprima: quando una fattura (o un
+  altro documento) contiene allegati, ora puoi salvarli sul PC. Con un allegato
+  apre "Salva con nome"; con più allegati li salva tutti nella cartella scelta
+- L'estensione del file salvato è sempre corretta (dedotta dal formato quando il
+  nome non ce l'ha), così l'allegato si apre subito col programma giusto
+- Corretto il messaggio nel PDF di cortesia, che ora indica il pulsante da usare
+
 ## 1.0.11 — 9 settembre 2026
 
 - I pulsanti per sostenere il progetto ora sono coerenti: "PayPal" e "Satispay"

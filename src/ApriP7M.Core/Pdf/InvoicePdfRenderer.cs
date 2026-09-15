@@ -168,7 +168,7 @@ public static class InvoicePdfRenderer
             {
                 col.Item().PaddingTop(6).Text(
                     $"Allegati presenti nella fattura: {invoice.Attachments.Count}. " +
-                    "Possono essere salvati separatamente da Apri P7M.")
+                    "Per salvarli sul PC usa il pulsante \"Salva allegati\" in Apri P7M.")
                     .FontColor(Colors.Grey.Darken1).Italic();
             }
         });

@@ -121,7 +121,7 @@ public sealed partial class HomeViewModel : ObservableObject
             var kind = FileTypeDetector.Detect(filePath);
             var size = File.Exists(filePath) ? new FileInfo(filePath).Length : -1;
             var builder = new DiagnosticBuilder(
-                "1.0.11",
+                "1.0.12",
                 Environment.OSVersion.VersionString,
                 CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 

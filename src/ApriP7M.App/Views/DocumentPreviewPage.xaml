@@ -211,6 +211,10 @@
                         Content="Salva PDF"
                         Style="{StaticResource AccentButtonStyle}"
                         Click="SavePdf_Click" />
+                <Button x:Name="SaveAttachmentsButton"
+                        Content="Salva allegati"
+                        Visibility="Collapsed"
+                        Click="SaveAttachments_Click" />
                 <Button Content="Salva originale"
                         Click="SaveOriginal_Click" />
                 <Button Content="Chiudi"
