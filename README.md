@@ -70,7 +70,8 @@ ZIP di Windows.
 - 🧾 Converte le fatture elettroniche XML in un **PDF leggibile di cortesia**
 - 🗜️ Apre archivi `.zip` con più XML/P7M e relativi allegati
 - 💾 Salva il documento originale estratto e il PDF generato
-- 👁️ Mostra l'anteprima del risultato
+- 📎 Salva sul PC gli **allegati incorporati nelle fatture** (uno o tutti insieme)
+- 👁️ Mostra l'anteprima del risultato, con **navigazione avanti/indietro** nei PDF con più pagine
 - ⚙️ Permette di gestire dalle impostazioni le associazioni file di Windows
 - 🔌 Funziona **completamente offline**
 
